@@ -161,4 +161,8 @@ var candiList = [
     ],
     isFavorite: false,
   ),
+<<<<<<< HEAD
 ];
+=======
+];
+>>>>>>> fc484a4b70f99d1922bba9e4a5f409b3f8606b04
