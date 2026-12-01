@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -22,7 +22,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
   bool _obscurePassword = true;
 
   // TODO: 1. Membuat fungsi _signUp
-  void _signUp() {
+  void _signUp() async {
+    final SharedPreferences prefs = 
+      await SharedPreferences.getInstance();
     final String fullname = _fullnameController.text.trim();
     final String username = _usernameController.text.trim();
     final String password = _passwordController.text.trim();
@@ -39,6 +41,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
         return;
       }
 
+      await prefs.setString('fullname', fullname);
+      await prefs.setString('username', username);
+      await prefs.setString('password', password);
+
+      if(!mounted) return;
+      Navigator.pushReplacementNamed(context, '/signin');
+      
       print('***Sign Up Berhasil');
       print('Nama: $fullname');
       print('Nama Pengguna: $username');

@@ -1,10 +1,53 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wisata_candi/models/candi.dart';
 
-class DetailScreen extends StatelessWidget {
+class DetailScreen extends StatefulWidget {
   final Candi modelCandi;
   const DetailScreen({super.key, required this.modelCandi});
+
+  @override
+  State<DetailScreen> createState() => _DetailScreenState();
+}
+
+class _DetailScreenState extends State<DetailScreen> {
+  bool isFavorite = false;
+  bool isSignedIn = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkSignInStatus();
+    _loadFavoriteStatus();
+  }
+
+  void _checkSignInStatus() async {
+    final prefs = await SharedPreferences.getInstance();
+    final bool isSignedIn = prefs.getBool('isSignedIn') ?? false;
+    setState(() => this.isSignedIn = isSignedIn);
+    }
+
+    void _loadFavoriteStatus() async {
+    final prefs = await SharedPreferences.getInstance();
+    final bool favorite = 
+      prefs.getBool('favorite_${widget.modelCandi.name}') ?? false;
+    setState(() => isFavorite = favorite);
+  }
+
+  Future<void> _toggleFavorite() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    if (!isSignedIn) {
+      if(!mounted) return;
+      Navigator.pushNamed(context, '/signin');
+      return;
+    }
+
+    final bool favoriteStatus = !isFavorite;
+    await prefs.setBool('favorite_${widget.modelCandi.name}', favoriteStatus);
+    setState(() => isFavorite = favoriteStatus);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -21,7 +64,7 @@ class DetailScreen extends StatelessWidget {
                   child: ClipRRect(
                     borderRadius: BorderRadiusGeometry.circular(20),
                     child: Image.asset(
-                      modelCandi.imageAsset,
+                      widget.modelCandi.imageAsset,
                       width: double.infinity,
                       height: 300,
                       fit: BoxFit.cover,
@@ -57,15 +100,22 @@ class DetailScreen extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        modelCandi.name,
+                        widget.modelCandi.name,
                         style: TextStyle(
                           fontSize: 26,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       IconButton(
-                        onPressed: () {},
-                        icon: const Icon(Icons.favorite_border),
+                        onPressed: _toggleFavorite,
+                        icon: Icon(
+                          isSignedIn && isFavorite
+                              ? Icons.favorite
+                              : Icons.favorite_border,
+                            color: isSignedIn && isFavorite
+                              ? Colors.red
+                              : null,
+                      ),
                       ),
                     ],
                   ),
@@ -83,7 +133,7 @@ class DetailScreen extends StatelessWidget {
                           style: TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ),
-                      Text(": ${modelCandi.location}"),
+                      Text(": ${widget.modelCandi.location}"),
                     ],
                   ),
                   // Info Tengah Row 2 : Dibangun
@@ -99,7 +149,7 @@ class DetailScreen extends StatelessWidget {
                           style: TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ),
-                      Text(": ${modelCandi.built}"),
+                      Text(": ${widget.modelCandi.built}"),
                     ],
                   ),
                   // Info Tengah Row 3 : Tipe
@@ -115,7 +165,7 @@ class DetailScreen extends StatelessWidget {
                           style: TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ),
-                      Text(": ${modelCandi.type}"),
+                      Text(": ${widget.modelCandi.type}"),
                     ],
                   ),
                   // Garis Pemisah
@@ -128,7 +178,7 @@ class DetailScreen extends StatelessWidget {
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 16),
-                  Text(modelCandi.description),
+                  Text(widget.modelCandi.description),
                 ],
               ),
             ),
@@ -153,7 +203,7 @@ class DetailScreen extends StatelessWidget {
                     height: 100,
                     child: ListView.builder(
                       scrollDirection: Axis.horizontal,
-                      itemCount: modelCandi.imageUrls.length,
+                      itemCount: widget.modelCandi.imageUrls.length,
                       itemBuilder: (context, index) {
                         return Padding(
                           padding: const EdgeInsets.only(right: 8),
@@ -162,7 +212,7 @@ class DetailScreen extends StatelessWidget {
                             child: ClipRRect(
                               borderRadius: BorderRadiusGeometry.circular(12),
                               child: CachedNetworkImage(
-                                imageUrl: modelCandi.imageUrls[index],
+                                imageUrl: widget.modelCandi.imageUrls[index],
                                 width: 120,
                                 height: 120,
                                 fit: BoxFit.cover,
